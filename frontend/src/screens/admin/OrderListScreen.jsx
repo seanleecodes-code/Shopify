@@ -4,6 +4,7 @@ import { Table, Button } from "react-bootstrap";
 import Message from "../../components/Message";
 import Loader from "../../components/Loader";
 import { useGetOrdersQuery } from "../../slices/ordersApiSlice";
+import { FaTimes } from "react-icons/fa";
 
 const OrderListScreen = () => {
   const { data: orders, isLoading, error } = useGetOrdersQuery();
@@ -11,12 +12,12 @@ const OrderListScreen = () => {
   return (
     <>
       <h1>Orders</h1>
-      {isLoading===true ? (
+      {isLoading === true ? (
         <Loader />
       ) : error ? (
         <Message variant="danger">{error}</Message>
       ) : (
-        <Table striped bordered hover responsive className="table-sm">
+        <Table striped hover responsive className="table-sm">
           <thead>
             <tr>
               <th>
@@ -52,6 +53,80 @@ const OrderListScreen = () => {
               <th></th>
             </tr>
           </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order._id}>
+                <td>
+                  {" "}
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    {order._id}
+                  </div>
+                </td>
+                <td>
+                  {" "}
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    {order.user && order.user.name}
+                  </div>
+                </td>
+                <td>
+                  {" "}
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    {order.createdAt.substring(0, 10)}
+                  </div>
+                </td>
+                <td>
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    ${order.totalPrice}
+                  </div>
+                </td>
+                <td>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      marginTop: "4px",
+                    }}
+                  >
+                    {order.isPaid ? (
+                      order.paidAt.substring(0, 10)
+                    ) : (
+                      <FaTimes style={{ color: "red" }} />
+                    )}
+                  </div>
+                </td>
+                <td>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      marginTop: "4px",
+                    }}
+                  >
+                    {order.isDelivered ? (
+                      order.deliveredAt.substring(0, 10)
+                    ) : (
+                      <FaTimes style={{ color: "red" }} />
+                    )}
+                  </div>
+                </td>
+                <td>
+                  <LinkContainer
+                    to={`/order/${order._id}`}
+                    style={{ backgroundColor: "#7b8a8b" }}
+                  >
+                    <Button
+                      className="btn-sm"
+                      style={{
+                        color: "ghostwhite",
+                      }}
+                    >
+                      Details
+                    </Button>
+                  </LinkContainer>
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </Table>
       )}
     </>
