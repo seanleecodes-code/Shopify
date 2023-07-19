@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 import {
   Row,
   Col,
@@ -8,22 +8,20 @@ import {
   Button,
   Spinner,
 } from "react-bootstrap";
-import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import Message from "../components/Message";
 import Loader from "../components/Loader";
 import {
-  useGetOrderDetailsQuery,
-  usePayOrderMutation,
-  useGetPayPalClientIdQuery,
   useDeliverOrderMutation,
+  useGetOrderDetailsQuery,
 } from "../slices/ordersApiSlice";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
-import React, { useState } from "react";
-import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
 
-const OrderScreen = () => {
+const OrderDetailsScreen = () => {
+
   const { id: orderId } = useParams();
+  const { userInfo } = useSelector((state) => state.auth);
 
   const {
     data: order,
@@ -32,77 +30,8 @@ const OrderScreen = () => {
     error,
   } = useGetOrderDetailsQuery(orderId);
 
-  const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
-
   const [deliverOrder, { isLoading: loadingDeliver }] =
     useDeliverOrderMutation();
-
-
-  const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
-
-  const {
-    data: paypal,
-    isLoading: loadingPayPal,
-    error: errorPayPal,
-  } = useGetPayPalClientIdQuery();
-
-  const { userInfo } = useSelector((state) => state.auth);
-
-  useEffect(() => {
-    if (!errorPayPal && !loadingPayPal && paypal.clientId) {
-      const loadPayPalScript = async () => {
-        paypalDispatch({
-          type: "resetOptions",
-          value: {
-            "client-id": paypal.clientId,
-            currency: "USD",
-          },
-        });
-        paypalDispatch({ type: "setLoadingStatus", value: "pending" });
-      };
-      if (order && !order.isPaid) {
-        if (!window.paypal) {
-          loadPayPalScript();
-        }
-      }
-    }
-  }, [order, paypal, paypalDispatch, loadingPayPal, errorPayPal]);
-
-  function onApprove(data, actions) {
-    return actions.order.capture().then(async function (details) {
-      try {
-        await payOrder({ orderId, details });
-        refetch();
-      } catch (error) {
-        toast.error(error?.data?.message || error.message);
-      }
-    });
-  }
-  async function onApproveTest() {
-    await payOrder({ orderId, details: { payer: {} } });
-    refetch();
-    toast.success("Payment successfull");
-  }
-
-  function onError(err) {
-    toast.error(err.message);
-  }
-
-  function createOrder(data, actions) {
-    return actions.order
-      .create({
-        purchase_units: [
-          {
-            amount: {
-              value: order.totalPrice,
-            },
-          },
-        ],
-      })
-      .then((orderId) => {
-        return orderId;
-      });
-  }
 
   const deliverOrderHandler = async () => {
     try {
@@ -114,6 +43,7 @@ const OrderScreen = () => {
     }
   };
 
+
   return isLoading ? (
     <Loader />
   ) : error ? (
@@ -121,7 +51,7 @@ const OrderScreen = () => {
   ) : (
     <>
       <h1 style={{ display: "flex", justifyContent: "center" }}>
-        Order Details
+        Order Detail
       </h1>
       <Row>
         <Col md={8}>
@@ -144,7 +74,9 @@ const OrderScreen = () => {
                 {order._id}
               </p>
               {order.isDelivered ? (
-                <Message variant="success">Delivered on {order.deliveredAt}</Message>
+                <Message variant="success">
+                  Delivered on {order.deliveredAt}
+                </Message>
               ) : (
                 <Message variant="danger">Not Delivered</Message>
               )}
@@ -233,23 +165,7 @@ const OrderScreen = () => {
                     <Col>${order.totalPrice}</Col>
                   </Row>
                 </ListGroup.Item>
-                {order.isPaid === false && (
-                  <ListGroup.Item>
-                    {loadingPay && <Loader />}
-
-                    {isPending ? (
-                      <Loader />
-                    ) : (
-                      <ListGroup.Item>
-                        <PayPalButtons
-                          createOrder={createOrder}
-                          onApprove={onApprove}
-                          onError={onError}
-                        />
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup.Item>
-                )}
+                
 
                 {userInfo &&
                   userInfo.isAdmin === true &&
@@ -289,4 +205,4 @@ const OrderScreen = () => {
   );
 };
 
-export default OrderScreen;
+export default OrderDetailsScreen;
